@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Local Convert</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#14213d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Convert">
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#14213d;--mute:#5d6678;--line:#d9d9d2;--acc:#1d4ed8;--acc-ink:#fff;--err:#b42318;
+ box-sizing:border-box;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1424;--card:#171f35;--ink:#eef1f8;--mute:#9aa4bb;--line:#2b3654;--acc:#6e97ff;--acc-ink:#0e1424;--err:#ff8a7a}}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:8px 0 2px;letter-spacing:-.01em}
+.sub{color:var(--mute);margin:0 0 20px}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:32px 16px;text-align:center;cursor:pointer;background:var(--card)}
+.drop.over,.drop:focus-within{border-color:var(--acc)}
+.drop b{display:block;font-size:1.05rem}
+.drop span{color:var(--mute);font-size:.9rem}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.panel{margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.panel[hidden],[hidden]{display:none!important}
+.file{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.file .pv{width:72px;height:72px;border-radius:8px;object-fit:cover;background:var(--bg);flex:none}
+.file div{min-width:0}.file strong{display:block;overflow-wrap:anywhere}
+.file small{color:var(--mute)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:.9rem;color:var(--mute)}
+label.f.wide{grid-column:1/-1}
+select,input[type=range]{width:100%;font:inherit;color:var(--ink)}
+select{padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg)}
+input[type=range]{accent-color:var(--acc)}
+label.chk{display:flex;gap:8px;align-items:center;grid-column:1/-1;color:var(--ink)}
+.btn{display:inline-block;font:inherit;font-weight:600;padding:12px 18px;border-radius:10px;border:0;background:var(--acc);color:var(--acc-ink);cursor:pointer;text-decoration:none;text-align:center}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+progress{width:100%;height:10px;accent-color:var(--acc);margin-top:14px}
+#msg{margin:12px 0 0;color:var(--mute);font-size:.92rem}
+#msg.err{color:var(--err)}
+#res{margin-top:16px}
+#res img,#res video{max-width:100%;max-height:340px;border-radius:10px;display:block;background:var(--bg)}
+#stat{margin:10px 0 0;font-weight:600}
+#inst{margin-top:20px}
+</style>
+</head>
+<body>
+<main>
+ <h1>Local Convert</h1>
+ <p class="sub">Convert images, GIFs and videos. Everything runs in your browser; files never leave your device.</p>
+
+ <label class="drop" id="drop">
+  <b>Choose a file or drop it here</b>
+  <span>Images, GIFs and videos. You can also share a file to this app.</span>
+  <input id="pick" type="file" accept="image/*,video/*,.jxl,.avif,.heic,.mkv">
+ </label>
+
+ <section class="panel" id="work" hidden>
+  <div class="file"><img class="pv" id="pv" alt=""><div><strong id="name"></strong><small id="info"></small></div></div>
+  <div class="grid">
+   <label class="f wide">Convert to
+    <select id="fmt"></select></label>
+   <label class="f wide" id="qwrap">Quality: <span id="qv">80</span>
+    <input id="q" type="range" min="1" max="100" value="80"></label>
+   <div class="grid wide" id="vopts" style="grid-column:1/-1" hidden>
+    <label class="f">Frame rate
+     <select id="fps"><option value="">Original</option><option>60</option><option>30</option><option>24</option><option>15</option><option>10</option><option>5</option></select></label>
+    <label class="f">Resolution
+     <select id="res"><option value="">Original</option><option value="2160">2160p</option><option value="1440">1440p</option><option value="1080">1080p</option><option value="720">720p</option><option value="480">480p</option><option value="360">360p</option><option value="240">240p</option></select></label>
+    <label class="chk"><input type="checkbox" id="mute"> Remove audio</label>
+   </div>
+  </div>
+  <div class="row"><button class="btn" id="go" hidden>Convert</button></div>
+  <progress id="prog" max="1" hidden></progress>
+  <p id="msg" role="status"></p>
+  <div id="res"></div>
+  <p id="stat"></p>
+  <div class="row" id="actions" hidden>
+   <a class="btn" id="dl">Save file</a>
+   <button class="btn alt" id="share" hidden>Share</button>
+  </div>
+ </section>
+ <button class="btn alt" id="inst" hidden>Install app</button>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+// Pinned CDN builds (cached by the service worker after first use, so they work offline afterwards)
+const JSQ = 'https://cdn.jsdelivr.net/npm/@jsquash/';
+const AVIF = JSQ + 'avif@2.1.1/', JXL = JSQ + 'jxl@1.3.0/';
+const FFB = 'https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.10/dist/umd/';
+const FUT = 'https://cdn.jsdelivr.net/npm/@ffmpeg/util@0.12.1/dist/umd/index.js';
+const FCORE = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.6/dist/umd/';
+
+const IMG = {webp:['WebP','image/webp'],avif:['AVIF','image/avif'],jxl:['JPEG XL','image/jxl'],jpg:['JPEG','image/jpeg'],png:['PNG','image/png'],bmp:['BMP','image/bmp']};
+const VID = {mp4:['MP4 (H.264)','video/mp4'],webm:['WebM (VP9)','video/webm'],mkv:['MKV (H.264)','video/x-matroska'],gif:['GIF','image/gif'],webp:['Animated WebP','image/webp'],png:['PNG (first frame)','image/png'],jpg:['JPEG (first frame)','image/jpeg'],mp3:['MP3 (audio only)','audio/mpeg']};
+const NOQ = new Set(['png','bmp','gif']);
+
+let file, kind, tok = 0, outUrl, ff, ffBusy = false;
+
+const size = n => n > 1e6 ? (n/1e6).toFixed(2)+' MB' : Math.max(1,Math.round(n/1e3))+' KB';
+const msg = (t, err) => { $('#msg').textContent = t || ''; $('#msg').className = err ? 'err' : ''; };
+const prog = v => { const p = $('#prog'); p.hidden = v == null; if (v != null && v >= 0) p.value = v; else p.removeAttribute('value'); };
+
+function detect(f) {
+  if (f.type === 'image/gif' || /\.gif$/i.test(f.name)) return 'media';
+  if (f.type.startsWith('video/') || /\.(mp4|m4v|mov|mkv|webm|avi|3gp|flv|wmv|ogv)$/i.test(f.name)) return 'media';
+  return 'image';
+}
+
+function load(f) {
+  if (!f) return;
+  tok++; file = f; kind = detect(f);
+  const sel = $('#fmt'), table = kind === 'image' ? IMG : VID;
+  sel.innerHTML = Object.entries(table).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
+  const ext = (f.name.split('.').pop() || '').toLowerCase();
+  sel.value = kind === 'image' ? (ext === 'webp' ? 'png' : 'webp') : (ext === 'mp4' ? 'webm' : 'mp4');
+  $('#work').hidden = false;
+  $('#name').textContent = f.name;
+  $('#info').textContent = ' ' + size(f.size) + (kind === 'media' ? ' · video/GIF' : ' · image');
+  const pv = $('#pv'); pv.hidden = false; pv.onerror = () => pv.hidden = true;
+  pv.src = kind === 'image' || /gif/.test(f.type) ? URL.createObjectURL(f) : '';
+  if (kind === 'media' && !pv.src) pv.hidden = true;
+  $('#vopts').hidden = kind === 'image';
+  $('#go').hidden = kind === 'image';
+  clearResult(); syncQ();
+  if (kind === 'image') run();
+}
+
+function syncQ() { $('#qwrap').hidden = NOQ.has($('#fmt').value); $('#qv').textContent = $('#q').value; }
+function clearResult() { if (outUrl) URL.revokeObjectURL(outUrl); outUrl = null; $('#res').innerHTML = ''; $('#stat').textContent = ''; $('#actions').hidden = true; msg(''); prog(null); }
+
+// ---------- images ----------
+async function toCanvas(f, flat) {
+  let w, h, src;
+  if (/\.jxl$/i.test(f.name) || f.type === 'image/jxl') {
+    msg('Loading JPEG XL decoder…');
+    const d = (await import(JXL + 'decode.js')).default;
+    const id = await d(await f.arrayBuffer());
+    const c = document.createElement('canvas'); c.width = id.width; c.height = id.height;
+    c.getContext('2d').putImageData(id, 0, 0); src = c; w = id.width; h = id.height;
+  } else {
+    src = await createImageBitmap(f); w = src.width; h = src.height;
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  if (flat) { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); }
+  x.drawImage(src, 0, 0);
+  return c;
+}
+
+function bmp(d) {
+  const { width: w, height: h, data } = d, n = w * h * 4, v = new DataView(new ArrayBuffer(54 + n));
+  v.setUint16(0, 0x424d); v.setUint32(2, 54 + n, true); v.setUint32(10, 54, true); v.setUint32(14, 40, true);
+  v.setInt32(18, w, true); v.setInt32(22, -h, true); v.setUint16(26, 1, true); v.setUint16(28, 32, true); v.setUint32(34, n, true);
+  const u = new Uint8Array(v.buffer);
+  for (let i = 0; i < n; i += 4) { u[54+i] = data[i+2]; u[55+i] = data[i+1]; u[56+i] = data[i]; u[57+i] = data[i+3]; }
+  return new Blob([u], { type: 'image/bmp' });
+}
+
+async function encodeImage(fmt, q) {
+  const c = await toCanvas(file, fmt === 'jpg');
+  const ctx = c.getContext('2d');
+  if (fmt === 'avif' || fmt === 'jxl') {
+    msg(`Loading ${IMG[fmt][0]} encoder (first time only)…`);
+    const enc = (await import((fmt === 'avif' ? AVIF : JXL) + 'encode.js')).default;
+    msg('Encoding…');
+    const buf = await enc(ctx.getImageData(0, 0, c.width, c.height), { quality: q });
+    return new Blob([buf], { type: IMG[fmt][1] });
+  }
+  if (fmt === 'bmp') return bmp(ctx.getImageData(0, 0, c.width, c.height));
+  const b = await new Promise(r => c.toBlob(r, IMG[fmt][1], q / 100));
+  if (!b || b.type !== IMG[fmt][1]) throw new Error(`This browser can’t encode ${IMG[fmt][0]}. Try AVIF, PNG or JPEG.`);
+  return b;
+}
+
+// ---------- video / gif via ffmpeg.wasm ----------
+const loadScript = src => new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = src; s.crossOrigin = 'anonymous';
+  s.onload = ok; s.onerror = () => no(new Error('Couldn’t load the converter. Check your connection (needed once).')); document.head.append(s);
+});
+
+async function getFF() {
+  if (ff) return ff;
+  msg('Loading video engine (about 30 MB, first time only)…'); prog(-1);
+  await loadScript(FFB + 'ffmpeg.js'); await loadScript(FUT);
+  const { toBlobURL } = FFmpegUtil, f = new FFmpegWASM.FFmpeg();
+  f.on('progress', ({ progress }) => { if (progress >= 0 && progress <= 1) prog(progress); });
+  await f.load({
+    coreURL: await toBlobURL(FCORE + 'ffmpeg-core.js', 'text/javascript'),
+    wasmURL: await toBlobURL(FCORE + 'ffmpeg-core.wasm', 'application/wasm'),
+    classWorkerURL: await toBlobURL(FFB + '814.ffmpeg.js', 'text/javascript')
+  });
+  return ff = f;
+}
+
+function buildArgs(fmt, inName, outName) {
+  const q = +$('#q').value, fps = $('#fps').value, res = $('#res').value, mute = $('#mute').checked;
+  const vf = [];
+  if (fps) vf.push('fps=' + fps);
+  if (res) vf.push(`scale=-2:min(ih\\,${res})`);
+  else if (['mp4','mkv','webm'].includes(fmt)) vf.push('scale=trunc(iw/2)*2:trunc(ih/2)*2');
+  const a = ['-i', inName];
+  const audio = mute ? ['-an'] : [];
+  const F = () => vf.length ? ['-vf', vf.join(',')] : [];
+  switch (fmt) {
+    case 'mp4': case 'mkv':
+      a.push(...F(), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', String(Math.round(36 - q * .18)), '-pix_fmt', 'yuv420p', ...(mute ? audio : ['-c:a', 'aac', '-b:a', '128k']), ...(fmt === 'mp4' ? ['-movflags', '+faststart'] : [])); break;
+    case 'webm':
+      a.push(...F(), '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', String(Math.round(46 - q * .22)), '-deadline', 'realtime', '-cpu-used', '8', '-row-mt', '1', ...(mute ? audio : ['-c:a', 'libopus', '-b:a', '96k'])); break;
+    case 'gif':
+      a.push('-vf', [...vf, 'split[a][b];[a]palettegen[p];[b][p]paletteuse'].join(','), '-loop', '0'); break;
+    case 'webp':
+      a.push(...F(), '-c:v', 'libwebp', '-q:v', String(q), '-loop', '0', '-an'); break;
+    case 'png': a.push(...F(), '-frames:v', '1'); break;
+    case 'jpg': a.push(...F(), '-frames:v', '1', '-q:v', String(Math.round(31 - q * .29))); break;
+    case 'mp3': a.push('-vn', '-c:a', 'libmp3lame', '-q:a', String(Math.round(9 - q * .07))); break;
+  }
+  a.push(outName); return a;
+}
+
+async function encodeMedia(fmt) {
+  const f = await getFF();
+  const inName = 'in' + (file.name.match(/\.[^.]+$/)?.[0] || ''), outName = 'out.' + (fmt === 'jpg' ? 'jpg' : fmt);
+  msg('Converting… keep this tab open. Long videos can take a while.'); prog(0);
+  await f.writeFile(inName, new Uint8Array(await file.arrayBuffer()));
+  const code = await f.exec(buildArgs(fmt, inName, outName));
+  if (code !== 0) throw new Error('Conversion failed. Try a different format or a lower resolution.');
+  const data = await f.readFile(outName);
+  f.deleteFile(inName).catch(() => {}); f.deleteFile(outName).catch(() => {});
+  return new Blob([data.buffer], { type: VID[fmt][1] });
+}
+
+// ---------- run + result ----------
+async function run() {
+  const t = ++tok, fmt = $('#fmt').value, table = kind === 'image' ? IMG : VID;
+  clearResult(); setBusy(true); prog(-1); msg(kind === 'image' ? 'Converting…' : '');
+  try {
+    const blob = kind === 'image' ? await encodeImage(fmt, +$('#q').value) : await encodeMedia(fmt);
+    if (t !== tok) return;
+    outUrl = URL.createObjectURL(blob);
+    const isV = blob.type.startsWith('video/'), isA = blob.type.startsWith('audio/');
+    const el = document.createElement(isV ? 'video' : isA ? 'audio' : 'img');
+    el.src = outUrl; if (isV || isA) el.controls = true; else el.alt = 'Converted preview';
+    el.onerror = () => el.remove();
+    $('#res').append(el);
+    const pct = Math.round((blob.size / file.size - 1) * 100);
+    $('#stat').textContent = `${size(file.size)} → ${size(blob.size)} (${pct > 0 ? '+' : ''}${pct}%)`;
+    const outFile = new File([blob], file.name.replace(/\.[^.]+$/, '') + '.' + fmt, { type: blob.type });
+    $('#dl').href = outUrl; $('#dl').download = outFile.name;
+    $('#share').hidden = !(navigator.canShare && navigator.canShare({ files: [outFile] }));
+    $('#share').onclick = () => navigator.share({ files: [outFile] }).catch(() => {});
+    $('#actions').hidden = false; msg('Done.'); prog(null);
+  } catch (e) {
+    if (t === tok) { console.error(e); msg(e.message || String(e), true); prog(null); }
+  } finally { if (t === tok) setBusy(false); }
+}
+function setBusy(b) { ffBusy = b; $('#go').disabled = b; if (kind === 'media') $('#fmt').disabled = b; }
+
+// ---------- events ----------
+$('#pick').onchange = e => load(e.target.files[0]);
+$('#fmt').onchange = () => { syncQ(); if (kind === 'image') run(); else clearResult(); };
+let dq; $('#q').oninput = () => { syncQ(); if (kind === 'image') { clearTimeout(dq); dq = setTimeout(run, 350); } };
+$('#go').onclick = run;
+const drop = $('#drop');
+['dragenter','dragover'].forEach(n => addEventListener(n, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(n => addEventListener(n, e => { e.preventDefault(); drop.classList.remove('over'); }));
+addEventListener('drop', e => load(e.dataTransfer.files[0]));
+addEventListener('paste', e => load(e.clipboardData.files[0]));
+
+// Installing
+let dip; addEventListener('beforeinstallprompt', e => { e.preventDefault(); dip = e; $('#inst').hidden = false; });
+$('#inst').onclick = async () => { dip.prompt(); await dip.userChoice; $('#inst').hidden = true; };
+addEventListener('appinstalled', () => $('#inst').hidden = true);
+
+// Files opened via OS "Open with" (desktop Chrome)
+if ('launchQueue' in window) launchQueue.setConsumer(async p => { if (p.files.length) load(await p.files[0].getFile()); });
+
+// Files received via the Web Share Target (service worker stores them in Cache Storage)
+async function receiveShared() {
+  if (!/[?&]shared/.test(location.search)) return;
+  history.replaceState(null, '', location.pathname);
+  try {
+    const c = await caches.open('share'), r = await c.match('shared-file');
+    if (r) { const b = await r.blob(); load(new File([b], decodeURIComponent(r.headers.get('x-name') || 'shared'), { type: b.type })); await caches.delete('share'); }
+  } catch (e) { msg('Couldn’t read the shared file.', true); }
+}
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+receiveShared();
+</script>
+</body>
+</html>
